@@ -11,7 +11,7 @@ Select text in any app, press a hotkey, and the text is fixed, shortened, re-ton
 
 | Command                  | What it does                                                                                                                                                                      | Suggested hotkey           |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| **Fix and Improve Text** | Fixes spelling and grammar and lightly polishes. The **Fix & Improve Level** preference switches between `Fix only` (minimal edits) and `Fix + Improve` (default).                | `⇧ ⇧` (double Right Shift) |
+| **Fix and Improve Text** | Fixes spelling and grammar and improves sentence structure and word choice. The **Fix & Improve Level** preference switches between `Fix only` (minimal edits) and `Fix + Improve` (default).                | `⇧ ⇧` (double Right Shift) |
 | **Shorten Text**         | Makes the text more concise and keeps the meaning.                                                                                                                                | `⌥ ⌥`                      |
 | **Change Tone**          | Pick Professional, Friendly, Casual, Confident or Direct. The last tone you used is listed first.                                                                                 | `⌃ ⌥ T`                    |
 | **Translate Text**       | Without a target language, English text is translated to Romanian and any other language is translated to English. With a **Target Language** set, translates into that language. | `⌃ ⌥ L`                    |
@@ -25,7 +25,7 @@ The extension does not set any hotkeys. Assign your own in Raycast: Settings →
    - **Provider**: OpenRouter (default), OpenAI, Anthropic or OpenAI-compatible.
    - **API Key**. Local endpoints such as Ollama do not check the key, but the field is required, so enter any placeholder.
    - **Base URL**: only for the OpenAI-compatible provider, where it is required. The other providers ignore it (OpenRouter always uses `https://openrouter.ai/api/v1`).
-   - **Default Model**: optional. If empty, the extension uses `google/gemini-3.1-flash-lite` (OpenRouter), `gpt-5-mini` (OpenAI) or `claude-haiku-4-5-20251001` (Anthropic). The OpenAI-compatible provider also defaults to Gemini 3.1 Flash-Lite on Google's endpoint (`https://generativelanguage.googleapis.com/v1beta/openai/`) and needs an explicit model for any other host.
+   - **Default Model**: optional. If empty, the extension uses `openai/gpt-6-luna` (OpenRouter, with `anthropic/claude-haiku-5.5` as backup if Luna is unavailable), `gpt-6-luna` (OpenAI) or `claude-haiku-5-5` (Anthropic). The OpenAI-compatible provider also defaults to Gemini 3.1 Flash-Lite on Google's endpoint (`https://generativelanguage.googleapis.com/v1beta/openai/`) and needs an explicit model for any other host.
    - **Fix & Improve Level** (`Fix only` or `Fix + Improve`) and **English Variant** (`US` or `UK`).
 3. Optionally set a **Model Override** per command, and a **Target Language** for Translate Text.
 
@@ -68,7 +68,7 @@ A fix sends a few hundred tokens, so with a small model each call costs a small 
 
 ## Privacy
 
-- Your selected text is sent **only** to the provider you configure: OpenRouter (`https://openrouter.ai/api/v1`, which forwards it to the model's host, for example Google for Gemini), the OpenAI or Anthropic API, or the Base URL you set for an OpenAI-compatible provider. It goes nowhere else. OpenRouter lets you restrict which hosts see your prompts in your account's data and provider-routing settings.
+- Your selected text is sent **only** to the provider you configure: OpenRouter (`https://openrouter.ai/api/v1`, which forwards it to the model's host, for example OpenAI, or Anthropic when the backup model is used), the OpenAI or Anthropic API, or the Base URL you set for an OpenAI-compatible provider. It goes nowhere else. OpenRouter lets you restrict which hosts see your prompts in your account's data and provider-routing settings.
 - The extension does not log or store your text or the results, and has no analytics.
 - Reading the selection and pasting the result go through the macOS clipboard. The result is briefly on the clipboard, so the system clipboard and any clipboard manager you run may see it (and may keep it) before your previous contents are restored.
 - With the OpenRouter provider (or an OpenAI-compatible base URL on `openrouter.ai`), requests also carry OpenRouter's app-attribution headers (the app name "Quick Fix Grammar" and this project's URL, marked hidden from public rankings) so usage shows under that name in your OpenRouter dashboard. They contain no text from you and are not sent to any other host.
@@ -91,7 +91,7 @@ Core logic lives in `src/core` and has no Raycast imports. `eval/` holds a golde
 
 ```
 npm run bench -- --dry-run     # fake provider, no keys
-npm run bench -- --models "openai:gpt-5-mini,anthropic:claude-haiku-4-5-20251001" --runs 5
+npm run bench -- --models "openai:gpt-6-luna,anthropic:claude-haiku-5-5" --runs 5
 ```
 
 The benchmark reads keys from the environment: `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `OPENROUTER_API_KEY` (for `openrouter:` specs and OpenRouter base URLs) and `OPENAI_COMPATIBLE_API_KEY` (for any other base URL). Models without a key are skipped and listed in the report. See `AGENTS.md` for contributor notes and `SECURITY.md` to report a vulnerability.

@@ -30,7 +30,8 @@ export function createAnthropicProvider(cfg: AnthropicProviderConfig): LLMProvid
         system: req.system,
         messages: [{ role: "user", content: req.user }],
       };
-      if (req.temperature !== undefined) body.temperature = req.temperature;
+      // No temperature: newer Claude models reject it. Haiku 5 thinks by default, which only adds latency here.
+      if (/^claude-haiku-5/i.test(req.model)) body.thinking = { type: "disabled" };
 
       const json = (await postJson(
         joinUrl(baseUrl, "messages"),

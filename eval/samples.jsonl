@@ -49,3 +49,5 @@
 {"id": "curly-quotes", "mode": "fix-only", "input": "“Ill send it tomorow,” she said, and we didnt hear ‘anything’ else — not even a “hello”.", "must": ["“", "”", "—"], "mustNot": ["tomorow", "didnt"], "tags": ["en", "typo", "quotes", "mixed"]}
 {"id": "correct-short-fix", "mode": "fix-only", "input": "See you tomorrow at noon.", "tags": ["en", "correct"]}
 {"id": "correct-short-improve", "mode": "fix-improve", "input": "Thanks, that works for me.", "tags": ["en", "correct"]}
+{"id": "improve-word-choice", "mode": "fix-improve", "input": "We did a big amount of effort for make the report more better, but the informations are still not much clear.", "mustNot": ["big amount of effort", "for make", "more better", "informations", "much clear"], "tags": ["en", "style"]}
+{"id": "improve-syntax", "mode": "fix-improve", "input": "The meeting, because of that the client was not available yesterday, we moved it for next week.", "must": ["client", "next week"], "mustNot": ["because of that the client", "for next week we", "moved it for"], "tags": ["en", "style"]}

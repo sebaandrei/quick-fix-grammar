@@ -16,7 +16,7 @@
     {
       "name": "fix-improve",
       "title": "Fix and Improve Text",
-      "description": "Fix spelling and grammar in the selected text and lightly polish it.",
+      "description": "Fix grammar and improve sentence structure and word choice in the selected text.",
       "mode": "no-view",
       "preferences": [
         {
@@ -92,7 +92,7 @@
       "type": "dropdown",
       "required": true,
       "title": "Provider",
-      "description": "Which API to send text to. OpenRouter (default) reaches many models, including the recommended Gemini 3.1 Flash-Lite, with one key.",
+      "description": "Which API to send text to. OpenRouter (default) reaches many models, including the recommended GPT-6 Luna (with Claude Haiku 5.5 as backup), with one key.",
       "default": "openrouter",
       "data": [
         {
@@ -134,7 +134,7 @@
       "type": "textfield",
       "required": false,
       "title": "Default Model",
-      "description": "Leave empty to use google/gemini-3.1-flash-lite (OpenRouter), gpt-5-mini (OpenAI) or claude-haiku-4-5-20251001 (Anthropic). Model ids are provider-specific: OpenRouter ids carry a vendor prefix (for example openai/gpt-5-mini). OpenAI-compatible falls back to Gemini 3.1 Flash-Lite on Google's endpoint and needs an explicit model for other hosts.",
+      "description": "Leave empty to use openai/gpt-6-luna (OpenRouter), gpt-6-luna (OpenAI) or claude-haiku-5-5 (Anthropic). Model ids are provider-specific: OpenRouter ids carry a vendor prefix (for example openai/gpt-6-luna). OpenAI-compatible falls back to GPT-6 Luna on OpenRouter and Gemini 3.1 Flash-Lite on Google's endpoint and needs an explicit model for other hosts.",
       "placeholder": "Leave empty for the provider's default"
     },
     {
@@ -175,7 +175,7 @@
     }
   ],
   "dependencies": {
-    "@raycast/api": "^2.6.3"
+    "@raycast/api": "^2.18.1"
   },
   "devDependencies": {
     "@raycast/eslint-config": "^2.0.0",

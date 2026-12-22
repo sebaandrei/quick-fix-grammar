@@ -1,7 +1,7 @@
 /**
  * Model benchmark: runs eval/samples.jsonl against candidate models through the real runMode() pipeline.
  *
- *   npx tsx eval/bench.ts --models openai:gpt-5-mini,anthropic:claude-haiku-4-5-20251001 --runs 3
+ *   npx tsx eval/bench.ts --models openai:gpt-6-luna,anthropic:claude-haiku-5-5 --runs 3
  *   npx tsx eval/bench.ts --dry-run          # fake provider, no keys needed
  *
  * Flags: --models <list> (or positional) | --runs N (default 3) | --filter <id-or-tag,...> | --delay <ms> (pause before each call, for rate-limited free tiers) | --dry-run | --out <dir>

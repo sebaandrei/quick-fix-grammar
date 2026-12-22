@@ -1,3 +1,4 @@
+import { OPENROUTER_PRIMARY_MODEL } from "../core/providers/openai";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -6,7 +7,6 @@ import { ConfigError } from "./errors";
 import {
   ANTHROPIC_DEFAULT_MODEL,
   buildConfig,
-  GEMINI_OPENROUTER_MODEL,
   levelToMode,
   modelFor,
   targetLanguageFor,
@@ -67,15 +67,15 @@ describe("modelFor", () => {
   });
   it("anthropic falls back to haiku", () => {
     expect(modelFor({ provider: "anthropic" })).toBe(ANTHROPIC_DEFAULT_MODEL);
-    expect(modelFor({ provider: "anthropic", model: "", defaultModel: "" })).toBe("claude-haiku-4-5-20251001");
+    expect(modelFor({ provider: "anthropic", model: "", defaultModel: "" })).toBe("claude-haiku-5-5");
   });
   it("anthropic default model beats fallback", () => {
     expect(modelFor({ provider: "anthropic", defaultModel: "claude-x" })).toBe("claude-x");
   });
-  it("openai-compatible falls back to Gemini 3.1 Flash-Lite on OpenRouter and Google hosts", () => {
+  it("openai-compatible picks a fallback model on OpenRouter and Google hosts", () => {
     const p = "openai-compatible";
-    expect(modelFor({ provider: p, baseUrl: "https://openrouter.ai/api/v1" })).toBe("google/gemini-3.1-flash-lite");
-    expect(modelFor({ provider: p, baseUrl: " https://OpenRouter.ai/api/v1/ " })).toBe(GEMINI_OPENROUTER_MODEL);
+    expect(modelFor({ provider: p, baseUrl: "https://openrouter.ai/api/v1" })).toBe("openai/gpt-6-luna");
+    expect(modelFor({ provider: p, baseUrl: " https://OpenRouter.ai/api/v1/ " })).toBe(OPENROUTER_PRIMARY_MODEL);
     expect(modelFor({ provider: p, baseUrl: "https://generativelanguage.googleapis.com/v1beta/openai/" })).toBe(
       "gemini-3.1-flash-lite",
     );
@@ -90,9 +90,9 @@ describe("modelFor", () => {
       "m",
     );
   });
-  it("openrouter provider defaults to Gemini 3.1 Flash-Lite and ignores base URL", () => {
-    expect(modelFor({ provider: "openrouter" })).toBe("google/gemini-3.1-flash-lite");
-    expect(modelFor({ provider: "openrouter", baseUrl: "https://evil.example/v1" })).toBe(GEMINI_OPENROUTER_MODEL);
+  it("openrouter provider defaults to GPT-6 Luna and ignores base URL", () => {
+    expect(modelFor({ provider: "openrouter" })).toBe("openai/gpt-6-luna");
+    expect(modelFor({ provider: "openrouter", baseUrl: "https://evil.example/v1" })).toBe(OPENROUTER_PRIMARY_MODEL);
     expect(modelFor({ provider: "openrouter", defaultModel: "mistralai/ministral-14b-2512" })).toBe(
       "mistralai/ministral-14b-2512",
     );
