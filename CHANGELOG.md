@@ -3,6 +3,7 @@
 ## [Initial Version] - {PR_MERGE_DATE}
 
 - Fix and Improve Text: fix spelling and grammar in place, with a `Fix only` / `Fix + Improve` level.
+- Review Text: see suggested improvements one by one and apply only the ones you accept.
 - Shorten Text: make the selected text more concise.
 - Change Tone: Professional, Friendly, Casual, Confident, Direct; the last tone used is shown first.
 - Translate Text: English to Romanian, any other language to English, or a configurable target language.

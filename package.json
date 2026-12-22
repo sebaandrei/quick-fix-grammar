@@ -30,6 +30,22 @@
       ]
     },
     {
+      "name": "review-text",
+      "title": "Review Text",
+      "description": "Review the selected text and accept or skip each suggested improvement.",
+      "mode": "view",
+      "preferences": [
+        {
+          "name": "model",
+          "type": "textfield",
+          "required": false,
+          "title": "Model Override",
+          "description": "Overrides the default model for this command.",
+          "placeholder": "Leave empty to use the default model"
+        }
+      ]
+    },
+    {
       "name": "shorten",
       "title": "Shorten Text",
       "description": "Make the selected text more concise while keeping its meaning.",

@@ -379,14 +379,16 @@ describe("estimateMaxTokens", () => {
 
 describe("anthropic model handling", () => {
   it.each([
-    ["claude-haiku-5-5", { type: "disabled" }],
-    ["claude-sonnet-5-6", undefined],
-    ["claude-haiku-4-5", undefined],
-  ])("%s: no temperature, thinking = %o", async (model, thinking) => {
+    ["claude-haiku-5-5", undefined, { type: "disabled" }],
+    ["claude-sonnet-5-6", undefined, undefined],
+    ["claude-opus-4-7", undefined, undefined],
+    ["claude-haiku-4-5-20251001", 0.2, undefined],
+    ["claude-sonnet-4-6", 0.2, undefined],
+  ])("%s: temperature = %o, thinking = %o", async (model, temperature, thinking) => {
     fetchMock.mockResolvedValue(new Response(JSON.stringify({ content: [{ type: "text", text: "x" }] })));
     await createProvider({ provider: "anthropic", apiKey: "k" }).complete({ ...req, model });
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
-    expect(body.temperature).toBeUndefined();
+    expect(body.temperature).toBe(temperature);
     expect(body.thinking).toEqual(thinking);
   });
 });

@@ -10,6 +10,7 @@ import {
 } from "@raycast/api";
 import type { ModeId } from "../core/modes";
 import { createProvider } from "../core/providers";
+import { runReview, type Suggestion } from "../core/review";
 import { DEFAULT_MAX_CHARS, runMode } from "../core/run";
 import { toUserMessage } from "./errors";
 import { getExtensionConfig, validateConfig } from "./preferences";
@@ -19,6 +20,7 @@ import {
   labelsFor,
   readSelection as readSelectionWith,
   replaceSelection as replaceWith,
+  targetApp,
 } from "./selection-core";
 import type { SelectionDeps } from "./selection-core";
 
@@ -39,6 +41,7 @@ const deps: SelectionDeps = {
 };
 
 export const readSelection = () => readSelectionWith(deps);
+export const sourceApp = () => targetApp(deps);
 
 export interface FlowOptions {
   /** Model override for this command; the provider fallback is applied when empty. */
@@ -89,6 +92,30 @@ export async function runNoViewCommand(modeId: ModeId, opts: FlowOptions = {}): 
       opts.selected,
     );
     await showHUD(hudFor(outcome, labels));
+  } catch (err) {
+    await reportError(err);
+  }
+}
+
+export async function reviewSelection(text: string, commandModel?: string): Promise<Suggestion[]> {
+  const cfg = getExtensionConfig();
+  const model = modelFor({
+    provider: cfg.provider,
+    model: commandModel,
+    defaultModel: cfg.defaultModel,
+    baseUrl: cfg.baseUrl,
+  });
+  validateConfig(cfg, model);
+  const provider = createProvider({ provider: cfg.provider, apiKey: cfg.apiKey, baseUrl: cfg.baseUrl });
+  return runReview(text, { provider, model, englishVariant: cfg.englishVariant });
+}
+
+/** Pastes text that is already final over the selection, with the same safety checks as the no-view commands. */
+export async function pasteResult(selected: string, result: string, source?: string): Promise<void> {
+  try {
+    await closeMainWindow({ popToRootType: PopToRootType.Immediate });
+    const outcome = await replaceWith(deps, async () => result, selected, source ?? null);
+    await showHUD(hudFor(outcome, { progress: "Applying…", done: "Applied ✓", unchanged: "Nothing accepted" }));
   } catch (err) {
     await reportError(err);
   }

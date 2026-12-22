@@ -53,6 +53,21 @@ describe("replaceSelection", () => {
     expect(deps.paste).toHaveBeenCalledWith("given!");
   });
 
+  it("does not paste into an app other than the one the selection came from", async () => {
+    const { deps } = makeDeps();
+    const out = await replaceSelection(deps, async () => "Hello", "hello", "com.example.source");
+    expect(out).toBe("focus_changed");
+    expect(deps.paste).not.toHaveBeenCalled();
+    expect(deps.copy).toHaveBeenCalledWith({ text: "Hello" });
+  });
+
+  it("does not paste when the source app is unknown", async () => {
+    const { deps } = makeDeps();
+    const out = await replaceSelection(deps, async () => "Hello", "hello", null);
+    expect(out).toBe("focus_changed");
+    expect(deps.paste).not.toHaveBeenCalled();
+  });
+
   it("transform throws: no paste, clipboard untouched", async () => {
     const { deps } = makeDeps();
     const boom = new ProviderError("timeout", "slow");

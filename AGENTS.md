@@ -25,12 +25,13 @@ src/core/        pure TS, NO @raycast imports (keeps it testable; reuse outside 
   prompts/       shared rules (shared.ts) + per-mode task text (index.ts)
   modes.ts       registry: id, buildPrompt, defaultModel, temperature
   sanitize.ts    strips quotes/preambles/fences, preserves surrounding whitespace
+  review.ts      runReview(text, opts) -> suggestions as exact snippets; parseSuggestions drops unsafe ones, applySuggestions splices
   run.ts         runMode(modeId, text, opts); throws InputError, passes ProviderError through; exports DEFAULT_MAX_CHARS
 src/raycast/     Raycast glue: selection/clipboard/paste, preferences, error messages, tones
   preferences.ts thin wrappers over getPreferenceValues
   resolve.ts     pure preference resolution: model fallbacks (ANTHROPIC_DEFAULT_MODEL, GEMINI_* constants, compatibleDefaultModel), validateConfig, level -> mode
   selection-core.ts  paste/clipboard flow behind injectable dependencies (no @raycast import); selection.ts is the thin wiring
-src/*.tsx        one file per command (fix-improve, shorten, change-tone, translate), thin wrappers
+src/*.tsx        one file per command (fix-improve, review-text, shorten, change-tone, translate), thin wrappers
 eval/            samples.jsonl, bench.ts, lib.ts (pure scoring, arg/sample parsing), prices.json (prices from provider pages and OpenRouter, dated 2026-12-22; re-check before relying on cost numbers)
 ```
 

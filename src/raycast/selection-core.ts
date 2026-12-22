@@ -62,7 +62,7 @@ async function readFrontmost(deps: SelectionDeps): Promise<string | undefined> {
  * The app the result is meant for. If Raycast itself is frontmost (its window is still closing) wait briefly;
  * if it still is, the target is unknown (undefined) and the later check is not enforced.
  */
-async function targetApp(deps: SelectionDeps): Promise<string | undefined> {
+export async function targetApp(deps: SelectionDeps): Promise<string | undefined> {
   for (let attempt = 0; attempt <= FRONTMOST_RETRIES; attempt++) {
     const app = await readFrontmost(deps);
     if (app !== RAYCAST_BUNDLE_ID) return app;
@@ -88,6 +88,8 @@ export async function replaceSelection(
   deps: SelectionDeps,
   transform: (text: string) => Promise<string>,
   selected?: string,
+  /** The app the selection came from, when it was read earlier than this call. null: unknown, so never paste. */
+  source?: string | null,
 ): Promise<ReplaceOutcome> {
   let snapshot: ClipboardSnapshot | undefined;
   try {
@@ -97,7 +99,7 @@ export async function replaceSelection(
   }
 
   const text = selected ?? (await readSelection(deps));
-  const target = await targetApp(deps);
+  const target = source === undefined ? await targetApp(deps) : source;
   const result = await transform(text);
   if (!result.trim()) throw new ProviderError("bad_response", "Empty result");
   if (result === text) return "unchanged";
@@ -105,7 +107,7 @@ export async function replaceSelection(
   // The request can take seconds. If the user moved to another app (or opened Raycast) meanwhile, pasting would
   // put their text into the wrong window, so keep the result on the clipboard instead and say so.
   const now = await readFrontmost(deps);
-  if (target !== undefined && now !== undefined && now !== target) {
+  if (target === null || (target !== undefined && now !== undefined && now !== target)) {
     await deps.copy({ text: result });
     return "focus_changed";
   }
@@ -198,7 +200,7 @@ export function labelsFor(modeId: ModeId): ModeLabels {
 
 export function hudFor(outcome: ReplaceOutcome, labels: ModeLabels): string {
   if (outcome === "unchanged") return labels.unchanged;
-  if (outcome === "focus_changed") return "You switched apps: the result is on your clipboard, not pasted";
+  if (outcome === "focus_changed") return "Target app changed or unknown: the result is on your clipboard, not pasted";
   if (outcome === "replaced_clipboard_not_restored") return `${labels.done} (clipboard could not be restored)`;
   return labels.done;
 }

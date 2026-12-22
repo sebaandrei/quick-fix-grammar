@@ -9,12 +9,13 @@ Select text in any app, press a hotkey, and the text is fixed, shortened, re-ton
 
 ## Commands
 
-| Command                  | What it does                                                                                                                                                                      | Suggested hotkey           |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| **Fix and Improve Text** | Fixes spelling and grammar and improves sentence structure and word choice. The **Fix & Improve Level** preference switches between `Fix only` (minimal edits) and `Fix + Improve` (default).                | `⇧ ⇧` (double Right Shift) |
-| **Shorten Text**         | Makes the text more concise and keeps the meaning.                                                                                                                                | `⌥ ⌥`                      |
-| **Change Tone**          | Pick Professional, Friendly, Casual, Confident or Direct. The last tone you used is listed first.                                                                                 | `⌃ ⌥ T`                    |
-| **Translate Text**       | Without a target language, English text is translated to Romanian and any other language is translated to English. With a **Target Language** set, translates into that language. | `⌃ ⌥ L`                    |
+| Command                  | What it does                                                                                                                                                                                  | Suggested hotkey           |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **Fix and Improve Text** | Fixes spelling and grammar and improves sentence structure and word choice. The **Fix & Improve Level** preference switches between `Fix only` (minimal edits) and `Fix + Improve` (default). | `⇧ ⇧` (double Right Shift) |
+| **Review Text**          | Lists suggested improvements (correctness, clarity, conciseness, wording, tone). Press `↵` to accept or skip each, then run **Apply Accepted** (`⌘ ↵`). Code and links are never changed.     | none                       |
+| **Shorten Text**         | Makes the text more concise and keeps the meaning.                                                                                                                                            | `⌥ ⌥`                      |
+| **Change Tone**          | Pick Professional, Friendly, Casual, Confident or Direct. The last tone you used is listed first.                                                                                             | `⌃ ⌥ T`                    |
+| **Translate Text**       | Without a target language, English text is translated to Romanian and any other language is translated to English. With a **Target Language** set, translates into that language.             | `⌃ ⌥ L`                    |
 
 The extension does not set any hotkeys. Assign your own in Raycast: Settings → Extensions → Quick Fix Grammar. If a hotkey clashes with a built-in Raycast command, turn that one off.
 
