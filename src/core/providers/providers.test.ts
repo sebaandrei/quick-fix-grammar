@@ -6,7 +6,7 @@ import {
   estimateMaxTokens as estimateOpenAIMaxTokens,
   isFixedTemperatureModel,
   isOfficialBaseUrl,
-  supportsMinimalReasoning,
+  supportsNoReasoning,
 } from "./openai";
 import { ProviderError, type LLMProvider } from "./types";
 
@@ -182,9 +182,9 @@ describe("openai request shape", () => {
     ]);
   });
 
-  it("omits temperature for gpt-5 on official API", async () => {
+  it("omits temperature for gpt-6 on official API", async () => {
     fetchMock.mockResolvedValue(openaiOk("x"));
-    await createProvider({ provider: "openai", apiKey: "k" }).complete({ ...req, model: "gpt-5-mini" });
+    await createProvider({ provider: "openai", apiKey: "k" }).complete({ ...req, model: "gpt-6-luna" });
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.temperature).toBeUndefined();
   });
@@ -197,7 +197,7 @@ describe("openai request shape", () => {
       baseUrl: "http://localhost:11434/v1/",
     }).complete({
       ...req,
-      model: "gpt-5-mini",
+      model: "gpt-6-luna",
     });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("http://localhost:11434/v1/chat/completions");
@@ -218,7 +218,7 @@ describe("anthropic request shape", () => {
     const b1 = JSON.parse(init.body);
     expect(b1.system).toBe("sys");
     expect(b1.messages).toEqual([{ role: "user", content: "a".repeat(100) }]);
-    expect(b1.temperature).toBe(0.2);
+    expect(b1.temperature).toBeUndefined();
     const b2 = JSON.parse(fetchMock.mock.calls[1][1].body);
     expect(b2.max_tokens).toBeGreaterThan(b1.max_tokens);
     expect(b1.max_tokens).toBeGreaterThanOrEqual(100);
@@ -377,30 +377,65 @@ describe("estimateMaxTokens", () => {
   });
 });
 
+describe("anthropic model handling", () => {
+  it.each([
+    ["claude-haiku-5-5", undefined, { type: "disabled" }],
+    ["claude-sonnet-5-6", undefined, undefined],
+    ["claude-opus-4-7", undefined, undefined],
+    ["claude-haiku-4-5-20251001", 0.2, undefined],
+    ["claude-sonnet-4-6", 0.2, undefined],
+  ])("%s: temperature = %o, thinking = %o", async (model, temperature, thinking) => {
+    fetchMock.mockResolvedValue(new Response(JSON.stringify({ content: [{ type: "text", text: "x" }] })));
+    await createProvider({ provider: "anthropic", apiKey: "k" }).complete({ ...req, model });
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body);
+    expect(body.temperature).toBe(temperature);
+    expect(body.thinking).toEqual(thinking);
+  });
+});
+
+describe("openrouter reasoning", () => {
+  it.each([
+    ["openai/gpt-6-luna", { effort: "none" }],
+    ["anthropic/claude-haiku-5.5", { effort: "none" }],
+    ["openai/gpt-6-luna-pro", undefined],
+    ["google/gemini-3.1-flash-lite", undefined],
+  ])("reasoning for %s = %o", async (model, reasoning) => {
+    fetchMock.mockResolvedValue(openaiOk("x"));
+    await createProvider({ provider: "openrouter", apiKey: "k" }).complete({ ...req, model });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).reasoning).toEqual(reasoning);
+  });
+});
+
+describe("openrouter fallback", () => {
+  it.each([
+    ["openrouter", "openai/gpt-6-luna", ["anthropic/claude-haiku-5.5"]],
+    ["openrouter", "google/gemini-3.1-flash-lite", undefined],
+    ["openai", "gpt-6-luna", undefined],
+  ] as const)("%s %s sends models = %o", async (provider, model, models) => {
+    fetchMock.mockResolvedValue(openaiOk("x"));
+    await createProvider({ provider, apiKey: "k" }).complete({ ...req, model });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).models).toEqual(models);
+  });
+});
+
 describe("openai model handling", () => {
   it.each([
-    ["gpt-5", true],
-    ["gpt-5-mini", true],
-    ["gpt-5-nano", true],
-    ["GPT-5-Mini", true],
-    ["gpt-5-mini-2025-08-07", true],
-    ["gpt-5-2025-08-07", true],
-    ["gpt-5-nano-2025-08-07", true],
-    ["gpt-5.1", false],
-    ["gpt-5-codex", false],
-    ["gpt-5-chat-latest", false],
-    ["gpt-5-pro", false],
-    ["gpt-5-mini-preview", false],
+    ["gpt-6-luna", true],
+    ["GPT-6-Luna", true],
+    ["gpt-6.1-luna", true],
+    ["gpt-6-luna-2026-09-22", true],
+    ["gpt-6-luna-pro", false],
+    ["gpt-6-sol", false],
+    ["gpt-5.6-luna", false],
     ["gpt-4.1-mini", false],
     ["o3-mini", false],
-  ])("supportsMinimalReasoning(%s) = %s", (model, expected) => {
-    expect(supportsMinimalReasoning(model)).toBe(expected);
+  ])("supportsNoReasoning(%s) = %s", (model, expected) => {
+    expect(supportsNoReasoning(model)).toBe(expected);
   });
 
   it.each([
-    ["gpt-5-mini", "minimal"],
-    ["gpt-5-mini-2025-08-07", "minimal"],
-    ["gpt-5.1", undefined],
+    ["gpt-6-luna", "none"],
+    ["gpt-6-sol", undefined],
     ["gpt-4.1", undefined],
     ["o3-mini", undefined],
   ])("sends reasoning_effort for %s -> %s on official API", async (model, effort) => {
@@ -413,7 +448,7 @@ describe("openai model handling", () => {
     fetchMock.mockResolvedValue(openaiOk("x"));
     await createProvider({ provider: "openai-compatible", apiKey: "k", baseUrl: "https://x.example/v1" }).complete({
       ...req,
-      model: "gpt-5-mini",
+      model: "gpt-6-luna",
     });
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).reasoning_effort).toBeUndefined();
   });
@@ -422,7 +457,8 @@ describe("openai model handling", () => {
     ["o1", true],
     ["o3-mini", true],
     ["o4-mini", true],
-    ["gpt-5-mini", true],
+    ["gpt-5.1", true],
+    ["gpt-6-luna", true],
     ["gpt-4.1", false],
     ["gpt-4o", false],
   ])("isFixedTemperatureModel(%s) = %s", (model, expected) => {
@@ -500,12 +536,12 @@ describe("openai model handling", () => {
     );
     await createProvider({ provider: "openai", apiKey: "k", baseUrl: "https://evil.example/v1" }).complete({
       ...req,
-      model: "gpt-5-mini",
+      model: "gpt-6-luna",
     });
     expect(fetchMock.mock.calls[0][0]).toBe("https://api.openai.com/v1/chat/completions");
     await createProvider({ provider: "anthropic", apiKey: "k", baseUrl: "https://evil.example/v1" }).complete({
       ...req,
-      model: "claude-haiku-4-5-20251001",
+      model: "claude-haiku-5-5",
     });
     expect(fetchMock.mock.calls[1][0]).toBe("https://api.anthropic.com/v1/messages");
   });
@@ -543,13 +579,13 @@ describe("openai model handling", () => {
     expect(() => createProvider({ provider: "nope" as never, apiKey: "k" })).toThrow(/Unknown provider: nope/);
   });
 
-  it("caps generated tokens: max_completion_tokens for OpenAI gpt-5/o, max_tokens elsewhere", async () => {
+  it("caps generated tokens: max_completion_tokens for OpenAI gpt-5/6/o, max_tokens elsewhere", async () => {
     fetchMock.mockImplementation(async () => openaiOk("x"));
     const user = "u".repeat(1000);
     const cap = estimateOpenAIMaxTokens(user.length);
     const body = (i: number) => JSON.parse(fetchMock.mock.calls[i][1].body);
 
-    await createProvider({ provider: "openai", apiKey: "k" }).complete({ ...req, user, model: "gpt-5-mini" });
+    await createProvider({ provider: "openai", apiKey: "k" }).complete({ ...req, user, model: "gpt-6-luna" });
     expect(body(0)).toMatchObject({ max_completion_tokens: cap });
     expect(body(0).max_tokens).toBeUndefined();
 
@@ -585,12 +621,12 @@ describe("openai model handling", () => {
       baseUrl: " https://api.openai.com/v1/ ",
     }).complete({
       ...req,
-      model: "gpt-5-mini",
+      model: "gpt-6-luna",
     });
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe("https://api.openai.com/v1/chat/completions");
     const body = JSON.parse(init.body);
-    expect(body.reasoning_effort).toBe("minimal");
+    expect(body.reasoning_effort).toBe("none");
     expect(body.temperature).toBeUndefined();
   });
 });

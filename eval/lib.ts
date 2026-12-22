@@ -144,7 +144,7 @@ export interface ModelSpec {
 }
 
 /**
- * Parses `openrouter:google/gemini-3.1-flash-lite`, `openai:gpt-5-mini`, `anthropic:claude-haiku-4-5-20251001` or
+ * Parses `openrouter:google/gemini-3.1-flash-lite`, `openai:gpt-6-luna`, `anthropic:claude-haiku-5-5` or
  * `openai-compatible@https://openrouter.ai/api/v1:google/gemini-2.5-flash-lite`.
  */
 export function parseModelSpec(raw: string): ModelSpec {

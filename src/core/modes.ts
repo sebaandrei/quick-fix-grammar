@@ -40,7 +40,7 @@ export interface Mode {
   readonly temperature: number;
 }
 
-const OPENAI_DEFAULT_MODEL = "gpt-5-mini";
+const OPENAI_DEFAULT_MODEL = "gpt-6-luna";
 
 interface ModeSpec {
   task: string | ((opts: PromptOptions) => string);

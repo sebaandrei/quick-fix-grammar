@@ -1,4 +1,4 @@
-import { attributionHeaders } from "./attribution";
+import { attributionHeaders, isOpenRouterUrl } from "./attribution";
 import { errorForStatus, joinUrl, postJson } from "./http";
 import { ProviderError, type CompleteRequest, type LLMProvider } from "./types";
 
@@ -10,14 +10,26 @@ export interface OpenAIProviderConfig {
   baseUrl?: string;
 }
 
-/** gpt-5 / o-series models only accept the default temperature. */
+/** gpt-5, gpt-6 and o-series models are sent no temperature. */
 export function isFixedTemperatureModel(model: string): boolean {
-  return /^(gpt-5|o\d)/i.test(model);
+  return /^(gpt-[56]|o\d)/i.test(model);
 }
 
-/** Only these accept reasoning_effort "minimal"; other gpt-5 variants (e.g. gpt-5.1, gpt-5-codex) may reject it. */
-export function supportsMinimalReasoning(model: string): boolean {
-  return /^gpt-5(?:-mini|-nano)?(?:-\d{4}-\d{2}-\d{2})?$/i.test(model.trim());
+/**
+ * gpt-6 Luna models reason at "medium" unless told otherwise, too slow for an in-place edit. Other variants may
+ * not accept "none", so they keep their default.
+ */
+export function supportsNoReasoning(model: string): boolean {
+  return /^gpt-6(?:\.\d+)?-luna(?:-\d{4}-\d{2}-\d{2})?$/i.test(model.trim());
+}
+
+/** OpenRouter tries the fallback itself when the primary model is down, rate-limited or blocked. */
+export const OPENROUTER_PRIMARY_MODEL = "openai/gpt-6-luna";
+export const OPENROUTER_FALLBACK_MODEL = "anthropic/claude-haiku-5.5";
+
+/** OpenRouter ids of models that think unless told not to, too slow for an in-place edit. */
+export function thinksByDefaultOnOpenRouter(model: string): boolean {
+  return /^(openai\/gpt-6(\.\d+)?-luna|anthropic\/claude-haiku-5(\.\d+)?)$/i.test(model.trim());
 }
 
 export function isOfficialBaseUrl(baseUrl: string): boolean {
@@ -79,10 +91,12 @@ export function createOpenAIProvider(cfg: OpenAIProviderConfig): LLMProvider {
           { role: "user", content: req.user },
         ],
       };
-      // OpenAI's own gpt-5 / o-series models reject max_tokens and take max_completion_tokens instead.
+      // OpenAI's own gpt-5 / gpt-6 / o-series models reject max_tokens and take max_completion_tokens instead.
       const capParam = isOfficial && isFixedTemperatureModel(req.model) ? "max_completion_tokens" : "max_tokens";
       body[capParam] = estimateMaxTokens(req.user.length);
-      if (isOfficial && supportsMinimalReasoning(req.model)) body.reasoning_effort = "minimal";
+      if (isOfficial && supportsNoReasoning(req.model)) body.reasoning_effort = "none";
+      if (isOpenRouterUrl(baseUrl) && thinksByDefaultOnOpenRouter(req.model)) body.reasoning = { effort: "none" };
+      if (isOpenRouterUrl(baseUrl) && req.model === OPENROUTER_PRIMARY_MODEL) body.models = [OPENROUTER_FALLBACK_MODEL];
       if (req.temperature !== undefined && !(isOfficial && isFixedTemperatureModel(req.model))) {
         body.temperature = req.temperature;
       }

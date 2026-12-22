@@ -65,7 +65,7 @@ describe("modes registry", () => {
 
   it("fix-only is minimal, fix-improve polishes", () => {
     expect(modes["fix-only"].buildPrompt("x", {}).system).toMatch(/MINIMAL/);
-    expect(modes["fix-improve"].buildPrompt("x", {}).system).toMatch(/polish/i);
+    expect(modes["fix-improve"].buildPrompt("x", {}).system).toMatch(/sentence structure.*words/i);
   });
 
   it("tone modes name their tone", () => {

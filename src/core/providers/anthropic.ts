@@ -4,6 +4,8 @@ import { ProviderError, type CompleteRequest, type LLMProvider } from "./types";
 export const ANTHROPIC_BASE_URL = "https://api.anthropic.com/v1";
 export const ANTHROPIC_VERSION = "2023-06-01";
 
+const TAKES_TEMPERATURE = /^claude-(haiku-4-5|sonnet-4-[56]|opus-4-[56])(?!\d)/i;
+
 export interface AnthropicProviderConfig {
   apiKey: string;
   baseUrl?: string;
@@ -30,7 +32,10 @@ export function createAnthropicProvider(cfg: AnthropicProviderConfig): LLMProvid
         system: req.system,
         messages: [{ role: "user", content: req.user }],
       };
-      if (req.temperature !== undefined) body.temperature = req.temperature;
+      // Claude 4.7 and later reject temperature, so it is sent only to the older models known to take it.
+      if (req.temperature !== undefined && TAKES_TEMPERATURE.test(req.model)) body.temperature = req.temperature;
+      // Haiku 5 thinks by default, which only adds latency here.
+      if (/^claude-haiku-5/i.test(req.model)) body.thinking = { type: "disabled" };
 
       const json = (await postJson(
         joinUrl(baseUrl, "messages"),

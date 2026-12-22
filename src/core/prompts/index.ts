@@ -8,7 +8,7 @@ export const FIX_ONLY_TASK =
   "Fix spelling, grammar, punctuation, and capitalization errors with the MINIMAL possible edits. Do not rephrase, reorder, change word choice, tone, or style, and do not improve clarity. Only change what is clearly wrong.";
 
 export const FIX_IMPROVE_TASK =
-  "Fix spelling, grammar, punctuation, and capitalization errors, and lightly polish the text for clarity and flow. Keep the author's voice, tone, meaning, and approximate length. Do not make it fancier or longer.";
+  "Edit the text like a careful writing assistant. Fix every spelling, grammar, punctuation, and capitalization error. Then improve it where it helps the reader: repair awkward or unclear sentence structure and word order, replace vague, wrong, or unnatural words and phrasings with precise, idiomatic ones, and cut needless repetition and wordiness. You may restructure a sentence so it makes better sense. Keep the author's meaning, facts, tone, level of formality, and approximate length. Do not add ideas, make the text fancier, or change sentences that already read well.";
 
 export const SHORTEN_TASK =
   "Make the text more concise while keeping its full meaning, key details, and tone. Remove filler and redundancy. Fix obvious errors along the way. Never add content.";
