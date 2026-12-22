@@ -31,6 +31,26 @@ describe("parseSuggestions + applySuggestions", () => {
     ["edits an indented list item", "- a\n\n    - teh b", json(["teh", "the"]), "- a\n\n    - the b"],
     ["leaves a relative link target alone", "[docs](./teh.md)", json(["teh", "the"]), "[docs](./teh.md)"],
     ["leaves a reference definition alone", "[a]: ./teh.md", json(["teh", "the"]), "[a]: ./teh.md"],
+    [
+      "leaves a double-backtick span alone",
+      "Run ``teh`` now.",
+      json(["Run ``teh`` now.", "Run ``the`` now."]),
+      "Run ``teh`` now.",
+    ],
+    ["leaves a backtick inside code alone", "a `` x ` teh `` b", json(["teh", "the"]), "a `` x ` teh `` b"],
+    ["leaves a longer fence alone", "````\n```\nteh\n````", json(["teh", "the"]), "````\n```\nteh\n````"],
+    [
+      "keeps link targets with parentheses",
+      "See [f](./a(b)teh.md).",
+      json(["See [f](./a(b)teh.md).", "See [f](./a(b)the.md)."]),
+      "See [f](./a(b)teh.md).",
+    ],
+    [
+      "edits prose after a link",
+      "[f](./a(b).md) is teh (best).",
+      json(["is teh", "is the"]),
+      "[f](./a(b).md) is the (best).",
+    ],
     ["drops hidden characters", "teh end", json(["teh", "th\u202Ee"]), "teh end"],
     ["drops a runaway replacement", "teh end", json(["teh", "x".repeat(600)]), "teh end"],
   ])("%s", (_name, text, raw, expected) => {

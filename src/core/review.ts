@@ -40,13 +40,13 @@ Answer with ONLY a JSON array, no prose and no code fences. Each element is {"or
 /** Code, links, @mentions, #hashtags and placeholders must survive whatever the model suggests. */
 const PROTECTED = new RegExp(
   [
-    // fenced code, closed or running to the end
-    /(?:```|~~~)[\s\S]*?(?:```|~~~|(?![\s\S]))/,
-    /`[^`\n]*`/,
+    // fenced code, closed by the same run or running to the end
+    /(?<fence>`{3,}|~{3,})[\s\S]*?(?:\k<fence>|(?![\s\S]))/,
+    // inline code: any backtick run, closed by a run of the same length in the same paragraph
+    /(?<!`)(?<tick>`+)(?!`)(?:(?!\n[ \t]*\n)[\s\S])*?(?<!`)\k<tick>(?!`)/,
     // indented code after a blank line (list items are prose)
     /(?<=(?:^|\n)[ \t]*\n|^)(?:(?: {4}|\t)(?![ \t]*(?:[-*+]|\d+\.) ).*(?:\n|(?![\s\S])))+/,
-    // markdown link destinations and reference definitions
-    /\]\([^)\n]*\)/,
+    // markdown reference definitions
     /(?<=(?:^|\n) {0,3})\[[^\]\n]+\]:[ \t]*\S+/,
     /https?:\/\/\S+/,
     /[@#][\p{L}\p{N}_](?:[\p{L}\p{N}_.-]*[\p{L}\p{N}_])?/u,
@@ -57,18 +57,44 @@ const PROTECTED = new RegExp(
   "gu",
 );
 
-const protectedMatches = (text: string) => Array.from(text.matchAll(PROTECTED));
+interface Token {
+  index: number;
+  text: string;
+}
+
+/** Link destinations can hold balanced or escaped parentheses, which a regex cannot follow. */
+function linkDestinations(text: string): Token[] {
+  const found: Token[] = [];
+  for (let index = text.indexOf("]("); index >= 0; index = text.indexOf("](", index + 2)) {
+    let depth = 1;
+    let end = index + 2;
+    // An unclosed destination stays protected to the end of its line.
+    for (; end < text.length && text[end] !== "\n" && depth > 0; end++) {
+      if (text[end] === "\\") end++;
+      else if (text[end] === "(") depth++;
+      else if (text[end] === ")") depth--;
+    }
+    found.push({ index, text: text.slice(index, end) });
+  }
+  return found;
+}
+
+const protectedTokens = (text: string): Token[] =>
+  [...Array.from(text.matchAll(PROTECTED), (m) => ({ index: m.index, text: m[0] })), ...linkDestinations(text)].sort(
+    (a, b) => a.index - b.index,
+  );
 
 /** A span may contain protected tokens (and must then keep them), but may not start or end inside one. */
-const cutsToken = (tokens: RegExpMatchArray[], start: number, end: number) =>
-  tokens.some((m) => {
-    const from = m.index ?? 0;
-    const to = from + m[0].length;
-    return start < to && end > from && !(start <= from && end >= to);
-  }) || tokens.some((m) => start >= (m.index ?? 0) && end <= (m.index ?? 0) + m[0].length);
+const cutsToken = (tokens: Token[], start: number, end: number) =>
+  tokens.some(({ index, text }) => {
+    const to = index + text.length;
+    const inside = start >= index && end <= to;
+    const contains = start <= index && end >= to;
+    return start < to && end > index && (inside || !contains);
+  });
 
 const sameTokens = (a: string, b: string) =>
-  JSON.stringify(protectedMatches(a).map((m) => m[0])) === JSON.stringify(protectedMatches(b).map((m) => m[0]));
+  JSON.stringify(protectedTokens(a).map((t) => t.text)) === JSON.stringify(protectedTokens(b).map((t) => t.text));
 
 const WORD = /[\p{L}\p{N}]/u;
 
@@ -92,7 +118,7 @@ function parseArray(raw: string): unknown[] {
 
 /** Keeps only suggestions that can be applied safely to `text`, ordered by position. */
 export function parseSuggestions(raw: string, text: string): Suggestion[] {
-  const tokens = protectedMatches(text);
+  const tokens = protectedTokens(text);
   const taken: [number, number][] = [];
   const found: Suggestion[] = [];
 
